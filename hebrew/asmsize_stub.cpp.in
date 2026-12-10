@@ -1,0 +1,27 @@
+// Generated per-algorithm stub for hebrew_asm_size. One of these is compiled
+// per algorithm so the resulting .o contains *only* that algorithm's two
+// wrappers plus whatever code/data they inline — nothing else. The
+// hebrew_asm_size reporter then measures the .o with `size` and `nm`.
+
+#include <cstdint>
+#include <utility>
+
+#include "hebrew/common.h"
+#include "hebrew/algorithms/@HALG_HEADER@"
+
+// `used` keeps the symbol in the object without adding any extra bytes
+// (unlike taking its address in a global array). `noinline` prevents the
+// optimiser from folding the wrapper away, so its body stays measurable.
+// `flatten` inlines the whole algorithm into the wrapper (as the benchmarks
+// do), so the code is counted in from_rd / to_rd rather than in an
+// out-of-line copy. Helpers shared by from_rd and to_rd are counted in both.
+#define EXPORT __attribute__((used, noinline, flatten))
+
+extern "C" EXPORT hebrew_date_t asmsize_@HALG_TAG@_from_rd(int32_t rd) {
+    return @HALG_STRUCT@::from_rd(rd);
+}
+
+extern "C" EXPORT int32_t asmsize_@HALG_TAG@_to_rd(
+    int32_t y, uint32_t m, uint32_t d) {
+    return @HALG_STRUCT@::to_rd(y, m, d);
+}

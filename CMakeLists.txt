@@ -38,6 +38,7 @@ FetchContent_Declare(
   SOURCE_DIR     ${CMAKE_SOURCE_DIR}/tp/benchmark
 )
 set(BENCHMARK_ENABLE_TESTING OFF)
+set(BENCHMARK_ENABLE_WERROR OFF CACHE BOOL "" FORCE)
 # Pi Zero and other constrained targets can't run CMake probe executables during
 # configure; pre-set the regex backend so benchmark skips its try_run checks.
 if(NOT HAVE_POSIX_REGEX AND NOT HAVE_STD_REGEX AND NOT HAVE_GNU_POSIX_REGEX)
@@ -49,6 +50,13 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
   # GCC doesn't treat _Static_assert as a keyword in C++ mode, but macOS SDK
   # headers (mach/message.h) use it. Map it to the C++ equivalent.
   target_compile_options(benchmark PRIVATE -D_Static_assert=static_assert)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  # Homebrew clang 21 flags __COUNTER__ as a C2y extension; benchmark builds
+  # with -pedantic-errors which turns that into a hard error.
+  target_compile_options(benchmark PRIVATE -Wno-c2y-extensions)
+  target_compile_options(benchmark_main PRIVATE -Wno-c2y-extensions)
 endif()
 
 #---------------------------------------------------------------------------
@@ -98,3 +106,100 @@ if(APPLE)
     target_compile_options(time_bench PRIVATE -mno-outline)
   endif()
 endif()
+
+#---------------------------------------------------------------------------
+# Hebrew tests
+#---------------------------------------------------------------------------
+
+add_executable(hebrew_test hebrew/hebrew_test.cpp)
+
+add_executable(hebrew_test_addmonths hebrew/hebrew_test_addmonths.cpp)
+
+#---------------------------------------------------------------------------
+# Hebrew benchmarks
+#---------------------------------------------------------------------------
+
+foreach(bench hebrew_bench hebrew_bench_inverse hebrew_bench_monthlength)
+    add_executable(${bench} hebrew/${bench}.cpp)
+    target_link_libraries(${bench} benchmark::benchmark)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        # Inline every algorithm into the benchmark loops. Clang's default limit
+        # leaves the larger ones (ICU, hdate, Reingold, ...) as calls, penalising them.
+        target_compile_options(${bench} PRIVATE -mllvm -inline-threshold=10000)
+    endif()
+endforeach()
+
+#---------------------------------------------------------------------------
+# Code-size probe: measures optimised binary footprint of each algorithm's
+# from_rd / to_rd. We compile each algorithm into its own tiny object (only
+# the two wrappers, nothing else), then the reporter uses `size` and `nm`
+# on the objects.
+#---------------------------------------------------------------------------
+set(ASMSIZE_STUB_DIR ${CMAKE_BINARY_DIR}/hebrew_asmsize_stubs)
+file(MAKE_DIRECTORY ${ASMSIZE_STUB_DIR})
+
+# "<header>|<struct>|<tag>" per algorithm.
+set(ASMSIZE_ALGS
+    "benjoffe.hpp|hebrew_benjoffe|benjoffe"
+    "hdate.hpp|hebrew_hdate|hdate"
+    "icu.hpp|hebrew_icu|icu"
+    "libhdate.hpp|hebrew_libhdate|libhdate"
+    "reingold_dershowitz.hpp|hebrew_reingold|reingold"
+    "shapir.hpp|hebrew_shapir|shapir"
+)
+
+set(ASMSIZE_STUB_TARGETS "")
+set(ASMSIZE_TAGS_INC "")
+foreach(entry IN LISTS ASMSIZE_ALGS)
+    string(REPLACE "|" ";" parts "${entry}")
+    list(GET parts 0 HALG_HEADER)
+    list(GET parts 1 HALG_STRUCT)
+    list(GET parts 2 HALG_TAG)
+    string(APPEND ASMSIZE_TAGS_INC "\"${HALG_TAG}\",\n")
+
+    set(stub_cpp ${ASMSIZE_STUB_DIR}/${HALG_TAG}.cpp)
+    configure_file(
+        ${CMAKE_SOURCE_DIR}/hebrew/asmsize_stub.cpp.in
+        ${stub_cpp}
+        @ONLY
+    )
+
+    add_library(asmsize_stub_${HALG_TAG} OBJECT ${stub_cpp})
+    target_include_directories(asmsize_stub_${HALG_TAG} PRIVATE
+        ${CMAKE_SOURCE_DIR})
+    set_target_properties(asmsize_stub_${HALG_TAG} PROPERTIES
+        POSITION_INDEPENDENT_CODE OFF)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        # Same inlining as the benchmarks; `flatten` in the stub is only one
+        # level deep on some Clang versions.
+        target_compile_options(asmsize_stub_${HALG_TAG} PRIVATE
+            -mllvm -inline-threshold=10000)
+    endif()
+
+    # Copy the compiled .o to a known location so the reporter can find it
+    # by the simple name "<tag>.o".
+    add_custom_command(
+        OUTPUT ${ASMSIZE_STUB_DIR}/${HALG_TAG}.o
+        COMMAND ${CMAKE_COMMAND} -E copy
+            $<TARGET_OBJECTS:asmsize_stub_${HALG_TAG}>
+            ${ASMSIZE_STUB_DIR}/${HALG_TAG}.o
+        DEPENDS asmsize_stub_${HALG_TAG}
+            $<TARGET_OBJECTS:asmsize_stub_${HALG_TAG}>
+        COMMAND_EXPAND_LISTS
+    )
+    list(APPEND ASMSIZE_STUB_TARGETS ${ASMSIZE_STUB_DIR}/${HALG_TAG}.o)
+endforeach()
+
+add_custom_target(asmsize_stubs ALL DEPENDS ${ASMSIZE_STUB_TARGETS})
+
+# The reporter's algorithm list, generated from ASMSIZE_ALGS.
+# (configure_file only rewrites the .inc when its contents change.)
+file(WRITE ${ASMSIZE_STUB_DIR}/asmsize_tags.inc.tmp "${ASMSIZE_TAGS_INC}")
+configure_file(${ASMSIZE_STUB_DIR}/asmsize_tags.inc.tmp
+               ${ASMSIZE_STUB_DIR}/asmsize_tags.inc COPYONLY)
+
+add_executable(hebrew_asm_size hebrew/hebrew_asm_size.cpp)
+add_dependencies(hebrew_asm_size asmsize_stubs)
+target_compile_definitions(hebrew_asm_size PRIVATE
+    ASMSIZE_STUB_DIR="${ASMSIZE_STUB_DIR}")
+target_include_directories(hebrew_asm_size PRIVATE ${ASMSIZE_STUB_DIR})
