@@ -4,7 +4,9 @@
 #include "hebrew/algorithms/hdate.hpp"
 #include "hebrew/algorithms/hdate-cached.hpp"
 #include "hebrew/algorithms/libhdate.hpp"
+#include "hebrew/algorithms/mushinsky.hpp"
 #include "hebrew/algorithms/shapir.hpp"
+#include "hebrew/algorithms/ydate.hpp"
 #include "hebrew/algorithms/reingold_dershowitz.hpp"
 #include "hebrew/algorithms/icu.hpp"
 #include "hebrew/algorithms/icu-cached.hpp"
@@ -234,13 +236,15 @@ int main(int argc, char** argv) {
     table_header();
 
     run<hebrew_benjoffe>("benjoffe");
-    run<hebrew_icu>("icu");
-    run<hebrew_icu_cached>("icu_cached");
     run<hebrew_hdate>("hdate");
     run<hebrew_hdate_cached>("hdate_cached");
+    run<hebrew_icu>("icu");
+    run<hebrew_icu_cached>("icu_cached");
     run<hebrew_libhdate>("libhdate");
-    run<hebrew_shapir>("shapir");
+    run<hebrew_mushinsky>("mushinsky");
     run<hebrew_reingold>("reingold");
+    run<hebrew_shapir>("shapir");
+    run<hebrew_ydate>("ydate");
 
     return 0;
 }

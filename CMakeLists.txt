@@ -144,8 +144,10 @@ set(ASMSIZE_ALGS
     "hdate.hpp|hebrew_hdate|hdate"
     "icu.hpp|hebrew_icu|icu"
     "libhdate.hpp|hebrew_libhdate|libhdate"
+    "mushinsky.hpp|hebrew_mushinsky|mushinsky"
     "reingold_dershowitz.hpp|hebrew_reingold|reingold"
     "shapir.hpp|hebrew_shapir|shapir"
+    "ydate.hpp|hebrew_ydate|ydate"
 )
 
 set(ASMSIZE_STUB_TARGETS "")

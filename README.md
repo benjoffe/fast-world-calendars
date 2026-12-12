@@ -1,10 +1,11 @@
 # fast-world-calendars
 
-Fast C++ implementations of calendar/clock conversions. Reference material for three blog posts:
+Fast C++ implementations of calendar/clock conversions. Reference material for four blog posts:
 
 - **weekday** — weekday from a Rata-Die (days since 1 Jan 1970): https://www.benjoffe.com/fast-day-of-week
 - **time** — hours/minutes/seconds (and sub-second units) from a day-second count: https://www.benjoffe.com/fast-time-of-day
 - **easter** — Gregorian Easter Sunday for a given year: https://www.benjoffe.com/fast-easter
+- **hebrew** — Hebrew calendar date to and from a Rata-Die: https://www.benjoffe.com/fast-hebrew-date
 
 ## Algorithms
 

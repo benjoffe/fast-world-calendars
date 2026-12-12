@@ -11,6 +11,7 @@
 #include "hebrew/algorithms/benjoffe.hpp"
 #include "hebrew/algorithms/hdate.hpp"
 #include "hebrew/algorithms/hdate-cached.hpp"
+#include "hebrew/algorithms/ydate.hpp"
 
 #ifdef __clang__
 #define NOVECTOR  _Pragma("clang loop vectorize(disable)")
@@ -91,9 +92,10 @@ static void name(benchmark::State& state) {                                     
 BENCHMARK(name);
 
 BENCH(bench_baseline,                              int32_t(d.len ^ d.month))
-BENCH(bench_hdate_days_in_month,                   hebrew_hdate::month_size(d.month, d.len))
 BENCH(bench_benjoffe_days_in_month,    hebrew_benjoffe::month_size(d.month, d.len))
+BENCH(bench_hdate_days_in_month,                   hebrew_hdate::month_size(d.month, d.len))
 BENCH(bench_hdate_cached_days_in_month,            hebrew_hdate_cached::month_size(d.month, d.len))
+BENCH(bench_ydate_days_in_month,                   hebrew_ydate::month_size(d.month, d.len))
 
 int main(int argc, char** argv) {
     std::vector<char*> bm_argv;

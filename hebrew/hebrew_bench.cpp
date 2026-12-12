@@ -14,7 +14,9 @@
 #include "hebrew/algorithms/hdate.hpp"
 #include "hebrew/algorithms/hdate-cached.hpp"
 #include "hebrew/algorithms/libhdate.hpp"
+#include "hebrew/algorithms/mushinsky.hpp"
 #include "hebrew/algorithms/shapir.hpp"
+#include "hebrew/algorithms/ydate.hpp"
 #include "gregorian/algorithms/baum.hpp"
 #include "gregorian/algorithms/benjoffe_fast32_v2.hpp"
 #include "gregorian/algorithms/boost.hpp"
@@ -90,13 +92,15 @@ BENCHMARK(name);
 
 BENCH(bench_baseline,                        (hebrew_date_t{rd, 0, 0}))
 BENCH(bench_benjoffe_from_rd,                hebrew_benjoffe::from_rd(rd))
+BENCH(bench_hdate_from_rd,                   hebrew_hdate::from_rd(rd))
+BENCH(bench_hdate_cached_from_rd,            hebrew_hdate_cached::from_rd(rd))
 BENCH(bench_icu_from_rd,                     hebrew_icu::from_rd(rd))
 BENCH(bench_icu_cached_from_rd,              hebrew_icu_cached::from_rd(rd))
 BENCH(bench_libhdate_from_rd,                hebrew_libhdate::from_rd(rd))
-BENCH(bench_hdate_from_rd,                   hebrew_hdate::from_rd(rd))
-BENCH(bench_hdate_cached_from_rd,            hebrew_hdate_cached::from_rd(rd))
-BENCH(bench_shapir_from_rd,                  hebrew_shapir::from_rd(rd))
+BENCH(bench_mushinsky_from_rd,               hebrew_mushinsky::from_rd(rd))
 BENCH(bench_reingold_from_rd,                hebrew_reingold::from_rd(rd))
+BENCH(bench_shapir_from_rd,                  hebrew_shapir::from_rd(rd))
+BENCH(bench_ydate_from_rd,                   hebrew_ydate::from_rd(rd))
 BENCH(compare____gregorian_baum,             baum::to_date(rd - UNIX_EPOCH_RD))
 BENCH(compare____gregorian_benjoffe_fast32_v2, benjoffe_fast32_v2::to_date(rd - UNIX_EPOCH_RD))
 BENCH(compare____gregorian_boost,            boost::to_date(rd - UNIX_EPOCH_RD))

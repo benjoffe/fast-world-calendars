@@ -14,7 +14,9 @@
 #include "hebrew/algorithms/hdate.hpp"
 #include "hebrew/algorithms/hdate-cached.hpp"
 #include "hebrew/algorithms/libhdate.hpp"
+#include "hebrew/algorithms/mushinsky.hpp"
 #include "hebrew/algorithms/shapir.hpp"
+#include "hebrew/algorithms/ydate.hpp"
 
 #ifdef __clang__
 #define NOVECTOR  _Pragma("clang loop vectorize(disable)")
@@ -87,13 +89,15 @@ BENCHMARK(name);
 
 BENCH(bench_baseline,                     int32_t(d.year ^ d.month ^ d.day))
 BENCH(bench_benjoffe_to_rd,   hebrew_benjoffe::to_rd(d.year, d.month, d.day))
-BENCH(bench_icu_to_rd,                    hebrew_icu::to_rd(d.year, d.month, d.day))
-BENCH(bench_icu_cached_to_rd,             hebrew_icu_cached::to_rd(d.year, d.month, d.day))
 BENCH(bench_hdate_to_rd,                  hebrew_hdate::to_rd(d.year, d.month, d.day))
 BENCH(bench_hdate_cached_to_rd,           hebrew_hdate_cached::to_rd(d.year, d.month, d.day))
+BENCH(bench_icu_to_rd,                    hebrew_icu::to_rd(d.year, d.month, d.day))
+BENCH(bench_icu_cached_to_rd,             hebrew_icu_cached::to_rd(d.year, d.month, d.day))
 BENCH(bench_libhdate_to_rd,               hebrew_libhdate::to_rd(d.year, d.month, d.day))
-BENCH(bench_shapir_to_rd,                 hebrew_shapir::to_rd(d.year, d.month, d.day))
+BENCH(bench_mushinsky_to_rd,              hebrew_mushinsky::to_rd(d.year, d.month, d.day))
 BENCH(bench_reingold_to_rd,               hebrew_reingold::to_rd(d.year, d.month, d.day))
+BENCH(bench_shapir_to_rd,                 hebrew_shapir::to_rd(d.year, d.month, d.day))
+BENCH(bench_ydate_to_rd,                  hebrew_ydate::to_rd(d.year, d.month, d.day))
 
 int main(int argc, char** argv) {
     std::vector<char*> bm_argv;
