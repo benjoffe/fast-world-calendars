@@ -33,7 +33,7 @@ Each implementation keeps its own month numbering, and the tests normalise them 
 
 ## Build
 
-Requires: CMake ≥ 3.14, C++20 compiler, internet access on first build (fetches Google Benchmark).
+Requires: CMake ≥ 3.14, C++20 compiler, internet access on first build (fetches Google Benchmark). When `cargo` is found on `PATH`, ICU4X (`calendrical_calculations` and `icu_capi`) is also built and enabled in the Hebrew benchmarks (`-DENABLE_ICU4X=OFF` disables it, and `-DICU4X_PATH=/path/to/icu4x` patches against a local ICU4X checkout).
 
 ```sh
 cmake -B build -DCMAKE_BUILD_TYPE=Release

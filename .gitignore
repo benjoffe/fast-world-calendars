@@ -2,3 +2,5 @@ tp/
 build/
 build-gcc/
 .DS_Store
+hebrew/icu4x/target/
+hebrew/icu4x/Cargo.lock

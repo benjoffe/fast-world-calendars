@@ -10,6 +10,10 @@
 #include "hebrew/algorithms/reingold_dershowitz.hpp"
 #include "hebrew/algorithms/icu.hpp"
 #include "hebrew/algorithms/icu-cached.hpp"
+#ifdef ENABLE_ICU4X
+#include "hebrew/algorithms/icu4x_calc.hpp"
+#include "hebrew/algorithms/icu4x_capi.hpp"
+#endif
 #include "hebrew/algorithms/benjoffe.hpp"
 #include "hebrew/algorithms/hdate.hpp"
 #include "hebrew/algorithms/hdate-cached.hpp"
@@ -96,6 +100,10 @@ BENCH(bench_hdate_from_rd,                   hebrew_hdate::from_rd(rd))
 BENCH(bench_hdate_cached_from_rd,            hebrew_hdate_cached::from_rd(rd))
 BENCH(bench_icu_from_rd,                     hebrew_icu::from_rd(rd))
 BENCH(bench_icu_cached_from_rd,              hebrew_icu_cached::from_rd(rd))
+#ifdef ENABLE_ICU4X
+BENCH(bench_icu4x_calc_from_rd,              hebrew_icu4x_calc::from_rd(rd))
+BENCH(bench_icu4x_capi_from_rd,              hebrew_icu4x_capi::from_rd(rd))
+#endif
 BENCH(bench_libhdate_from_rd,                hebrew_libhdate::from_rd(rd))
 BENCH(bench_mushinsky_from_rd,               hebrew_mushinsky::from_rd(rd))
 BENCH(bench_reingold_from_rd,                hebrew_reingold::from_rd(rd))

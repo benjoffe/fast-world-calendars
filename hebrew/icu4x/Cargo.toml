@@ -1,0 +1,16 @@
+[package]
+name = "icu4x_hebrew_bench_ffi"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+calendrical_calculations = "0.2.4"
+icu_capi = { version = "2.4.0", default-features = false, features = ["calendar", "compiled_data", "std"] }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1

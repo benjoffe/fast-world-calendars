@@ -19,6 +19,8 @@ Each port keeps the original copyright notice and has SPDX lines at the top of t
 | `hdate-cached.hpp` | As above, with the Go version's year-start cache | GPL-2.0-or-later |
 | `icu.hpp` | ICU, `icu4c/source/i18n/hebrwcal.cpp` (Unicode, Inc. and IBM) | Unicode-3.0 |
 | `icu-cached.hpp` | As above, with ICU's year-start cache (`CalendarCache`) | Unicode-3.0 |
+| `icu4x_calc.hpp` | [unicode-org/icu4x](https://github.com/unicode-org/icu4x), `calendrical_calculations::hebrew_keviyah` (via `hebrew/icu4x/`) | Apache-2.0 |
+| `icu4x_capi.hpp` | [unicode-org/icu4x](https://github.com/unicode-org/icu4x), `icu_capi` C++ bindings (`icu4x::Date` / `icu4x::Calendar`) | Unicode-3.0 |
 | `libhdate.hpp` | libhdate, `hdate_julian.c` (Amos Shapir, Yaacov Zamir) | GPL-3.0-or-later |
 | `mushinsky.hpp` | [imush/calendar](https://github.com/imush/calendar), `src/hebrew.c` (Isaac Mushinsky) | BSD-3-Clause |
 | `reingold_dershowitz.hpp` | *Calendrical Calculations* Lisp code, [`calendar.l`](https://github.com/EdReingold/calendar-code2) (Edward M. Reingold, Nachum Dershowitz) | Apache-2.0 |

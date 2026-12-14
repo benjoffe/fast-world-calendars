@@ -116,6 +116,99 @@ add_executable(hebrew_test hebrew/hebrew_test.cpp)
 add_executable(hebrew_test_addmonths hebrew/hebrew_test_addmonths.cpp)
 
 #---------------------------------------------------------------------------
+# Optional ICU4X benchmark integration (requires Rust / Cargo)
+#---------------------------------------------------------------------------
+
+find_program(CARGO_EXECUTABLE cargo)
+if(CARGO_EXECUTABLE)
+    set(_ICU4X_DEFAULT ON)
+else()
+    set(_ICU4X_DEFAULT OFF)
+endif()
+option(ENABLE_ICU4X "Build and benchmark ICU4X (requires Rust/Cargo)" ${_ICU4X_DEFAULT})
+set(ICU4X_PATH "" CACHE PATH "Optional path to a local ICU4X checkout to patch crates.io dependencies")
+
+if(ENABLE_ICU4X)
+    if(NOT CARGO_EXECUTABLE)
+        message(FATAL_ERROR "ENABLE_ICU4X is ON, but 'cargo' was not found in PATH.")
+    endif()
+
+    set(ICU4X_PATCH_ARGS "")
+    if(ICU4X_PATH)
+        get_filename_component(_ICU4X_ABS_PATH "${ICU4X_PATH}" ABSOLUTE)
+        list(APPEND ICU4X_PATCH_ARGS
+            --config "patch.crates-io.calendrical_calculations.path=\"${_ICU4X_ABS_PATH}/utils/calendrical_calculations\""
+            --config "patch.crates-io.icu_capi.path=\"${_ICU4X_ABS_PATH}/ffi/capi\""
+        )
+        set(ICU4X_CPP_INCLUDE_DIR "${_ICU4X_ABS_PATH}/ffi/capi/bindings/cpp")
+    else()
+        execute_process(
+            COMMAND ${CARGO_EXECUTABLE} metadata
+                --manifest-path "${CMAKE_SOURCE_DIR}/hebrew/icu4x/Cargo.toml"
+                --format-version 1
+            OUTPUT_VARIABLE _ICU4X_METADATA
+            RESULT_VARIABLE _ICU4X_META_RC
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+        )
+        if(NOT _ICU4X_META_RC EQUAL 0)
+            message(FATAL_ERROR "cargo metadata failed for hebrew/icu4x/Cargo.toml")
+        endif()
+
+        set(_ICU4X_CAPI_MANIFEST "")
+        if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.19")
+            string(JSON _PKG_COUNT LENGTH "${_ICU4X_METADATA}" packages)
+            math(EXPR _PKG_LAST "${_PKG_COUNT} - 1")
+            foreach(_IDX RANGE 0 ${_PKG_LAST})
+                string(JSON _PKG_NAME GET "${_ICU4X_METADATA}" packages ${_IDX} name)
+                if(_PKG_NAME STREQUAL "icu_capi")
+                    string(JSON _ICU4X_CAPI_MANIFEST GET "${_ICU4X_METADATA}" packages ${_IDX} manifest_path)
+                    break()
+                endif()
+            endforeach()
+        else()
+            find_package(Python3 COMPONENTS Interpreter REQUIRED)
+            execute_process(
+                COMMAND ${Python3_EXECUTABLE} -c
+                    "import json,sys; d=json.loads(sys.stdin.read()); print([p['manifest_path'] for p in d['packages'] if p['name']=='icu_capi'][0])"
+                INPUT_VARIABLE _ICU4X_METADATA
+                OUTPUT_VARIABLE _ICU4X_CAPI_MANIFEST
+                OUTPUT_STRIP_TRAILING_WHITESPACE
+            )
+        endif()
+        if(NOT _ICU4X_CAPI_MANIFEST)
+            message(FATAL_ERROR "Failed to locate icu_capi manifest_path from cargo metadata")
+        endif()
+        get_filename_component(_ICU4X_CAPI_DIR "${_ICU4X_CAPI_MANIFEST}" DIRECTORY)
+        set(ICU4X_CPP_INCLUDE_DIR "${_ICU4X_CAPI_DIR}/bindings/cpp")
+    endif()
+
+    set(ICU4X_TARGET_DIR "${CMAKE_BINARY_DIR}/icu4x-target")
+    set(ICU4X_STATICLIB "${ICU4X_TARGET_DIR}/release/${CMAKE_STATIC_LIBRARY_PREFIX}icu4x_hebrew_bench_ffi${CMAKE_STATIC_LIBRARY_SUFFIX}")
+    if(NOT CMAKE_CROSSCOMPILING)
+        set(_ICU4X_ENV_CMD ${CMAKE_COMMAND} -E env "RUSTFLAGS=-C target-cpu=native")
+    else()
+        set(_ICU4X_ENV_CMD "")
+    endif()
+
+    add_custom_target(icu4x_hebrew_bench_ffi
+        COMMAND ${_ICU4X_ENV_CMD} ${CARGO_EXECUTABLE} build
+            --manifest-path "${CMAKE_SOURCE_DIR}/hebrew/icu4x/Cargo.toml"
+            --release
+            --target-dir "${ICU4X_TARGET_DIR}"
+            ${ICU4X_PATCH_ARGS}
+        BYPRODUCTS "${ICU4X_STATICLIB}"
+        COMMENT "Building ICU4X staticlib (icu4x_hebrew_bench_ffi)"
+        VERBATIM
+    )
+
+    add_library(icu4x_hebrew_bench STATIC IMPORTED GLOBAL)
+    set_target_properties(icu4x_hebrew_bench PROPERTIES
+        IMPORTED_LOCATION "${ICU4X_STATICLIB}"
+    )
+    add_dependencies(icu4x_hebrew_bench icu4x_hebrew_bench_ffi)
+endif()
+
+#---------------------------------------------------------------------------
 # Hebrew benchmarks
 #---------------------------------------------------------------------------
 
@@ -128,6 +221,17 @@ foreach(bench hebrew_bench hebrew_bench_inverse hebrew_bench_monthlength)
         target_compile_options(${bench} PRIVATE -mllvm -inline-threshold=10000)
     endif()
 endforeach()
+
+if(ENABLE_ICU4X)
+    foreach(icu4x_target hebrew_test hebrew_bench hebrew_bench_inverse)
+        target_compile_definitions(${icu4x_target} PRIVATE ENABLE_ICU4X)
+        target_include_directories(${icu4x_target} PRIVATE "${ICU4X_CPP_INCLUDE_DIR}")
+        target_link_libraries(${icu4x_target} icu4x_hebrew_bench)
+        if(UNIX AND NOT APPLE)
+            target_link_libraries(${icu4x_target} dl pthread m)
+        endif()
+    endforeach()
+endif()
 
 #---------------------------------------------------------------------------
 # Code-size probe: measures optimised binary footprint of each algorithm's
