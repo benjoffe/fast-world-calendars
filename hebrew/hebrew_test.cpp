@@ -10,6 +10,10 @@
 #include "hebrew/algorithms/reingold_dershowitz.hpp"
 #include "hebrew/algorithms/icu.hpp"
 #include "hebrew/algorithms/icu-cached.hpp"
+#ifdef ENABLE_ICU4X
+#include "hebrew/algorithms/icu4x_calc.hpp"
+#include "hebrew/algorithms/icu4x_capi.hpp"
+#endif
 #include <stdio.h>
 #include <string>
 #include <type_traits>
@@ -240,6 +244,10 @@ int main(int argc, char** argv) {
     run<hebrew_hdate_cached>("hdate_cached");
     run<hebrew_icu>("icu");
     run<hebrew_icu_cached>("icu_cached");
+#ifdef ENABLE_ICU4X
+    run<hebrew_icu4x_calc>("icu4x_calc");
+    run<hebrew_icu4x_capi>("icu4x_capi");
+#endif
     run<hebrew_libhdate>("libhdate");
     run<hebrew_mushinsky>("mushinsky");
     run<hebrew_reingold>("reingold");
